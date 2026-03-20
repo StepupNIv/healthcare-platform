@@ -1,0 +1,16 @@
+[Unit]
+Description=Healthcare Flask App
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=healthapp
+Group=healthapp
+WorkingDirectory=/opt/healthcare-app
+EnvironmentFile=/opt/healthcare-app/.env.prod
+ExecStart=/opt/healthcare-app/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:5000 wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
