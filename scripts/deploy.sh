@@ -20,8 +20,10 @@ sudo rsync -av --delete \
   --exclude 'venv' \
   --exclude '__pycache__' \
   --exclude '.env' \
+  --exclude '.env.prod' \
+  --exclude '.env.qa' \
+  --exclude '.env.dev' \
   "$SRC_DIR"/ "$APP_DIR"/
-
 echo "Fixing ownership..."
 sudo chown -R healthapp:healthapp "$APP_DIR"
 
