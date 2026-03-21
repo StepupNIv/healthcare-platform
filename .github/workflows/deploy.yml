@@ -13,25 +13,17 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Create deployment package
-        run: |
-          mkdir -p /tmp/gha-package
-          tar --exclude='.git' \
-              --exclude='venv' \
-              --exclude='__pycache__' \
-              --exclude='.env' \
-              --exclude='.github' \
-              -czf /tmp/gha-package/healthcare-platform.tar.gz .
-
-      - name: Copy package to EC2
+      - name: Copy project files to EC2
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           port: ${{ secrets.EC2_PORT }}
-          source: "/tmp/gha-package/healthcare-platform.tar.gz"
-          target: "/tmp"
+          source: "."
+          target: "/tmp/healthcare-platform"
+          strip_components: 0
+          overwrite: true
 
       - name: Deploy on EC2
         uses: appleboy/ssh-action@v1.0.3
@@ -42,10 +34,9 @@ jobs:
           port: ${{ secrets.EC2_PORT }}
           script: |
             set -e
-            rm -rf /tmp/healthcare-platform
-            mkdir -p /tmp/healthcare-platform
-            tar -xzf /tmp/healthcare-platform.tar.gz -C /tmp/healthcare-platform
-            /root/healthcare-platform/scripts/deploy.sh /tmp/healthcare-platform
+            cd /root/healthcare-platform
+            chmod +x scripts/deploy.sh
+            ./scripts/deploy.sh /tmp/healthcare-platform
 
       - name: Verify public health endpoint
         run: |
