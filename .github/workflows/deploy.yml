@@ -1,0 +1,50 @@
+name: Deploy Healthcare App to EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Create deployment package
+        run: |
+          tar --exclude='.git' \
+              --exclude='venv' \
+              --exclude='__pycache__' \
+              --exclude='.env' \
+              -czf healthcare-platform.tar.gz .
+
+      - name: Copy package to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT }}
+          source: "healthcare-platform.tar.gz"
+          target: "/tmp"
+
+      - name: Deploy on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT }}
+          script: |
+            set -e
+            rm -rf /tmp/healthcare-platform
+            mkdir -p /tmp/healthcare-platform
+            tar -xzf /tmp/healthcare-platform.tar.gz -C /tmp/healthcare-platform
+            /root/healthcare-platform/scripts/deploy.sh /tmp/healthcare-platform
+
+      - name: Verify public health endpoint
+        run: |
+          curl -fsS http://${{ secrets.EC2_HOST }}/health
